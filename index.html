@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ТМФКиС — Блиц-карточки</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    overflow-x: hidden;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  h1 { font-size: 18px; font-weight: 600; }
+  .stats { font-size: 13px; opacity: 0.85; }
+  .stats span { font-weight: 700; }
+  .progress-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: #4ade80;
+    transition: width 0.3s ease;
+  }
+  .card-wrapper {
+    flex: 1;
+    perspective: 1500px;
+    min-height: 350px;
+    margin-bottom: 16px;
+  }
+  .card {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+  .card.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background: #fff;
+    color: #1a1a2e;
+    border-radius: 16px;
+    padding: 24px;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .card-back { transform: rotateY(180deg); background: #fef3c7; }
+  .question-num {
+    font-size: 13px;
+    font-weight: 700;
+    color: #2a5298;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+  .question-text {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.4;
+    margin-bottom: 16px;
+  }
+  .card-front { display: flex; flex-direction: column; justify-content: center; }
+  .card-front .question-text { font-size: 26px; text-align: center; }
+  .hint {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 13px;
+    color: #888;
+    font-style: italic;
+  }
+  .answer {
+    font-size: 16px;
+    line-height: 1.6;
+    color: #1a1a2e;
+  }
+  .answer ul { margin: 8px 0 8px 20px; }
+  .answer li { margin-bottom: 4px; }
+  .answer strong { color: #2a5298; }
+  .answer .section {
+    font-weight: 700;
+    color: #c2410c;
+    margin-top: 12px;
+    margin-bottom: 4px;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .btn {
+    border: none;
+    padding: 16px 12px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+    color: #fff;
+    font-family: inherit;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-bad { background: #ef4444; }
+  .btn-good { background: #22c55e; }
+  .nav {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .nav-btn {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.25); }
+  .nav-btn:active { transform: scale(0.96); }
+  .mode-select {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mode-btn {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .mode-btn.active {
+    background: #4ade80;
+    color: #1a1a2e;
+    border-color: #4ade80;
+    font-weight: 700;
+  }
+  .done-screen {
+    text-align: center;
+    padding: 40px 20px;
+    color: #1a1a2e;
+  }
+  .done-screen h2 { font-size: 32px; margin-bottom: 16px; color: #22c55e; }
+  .done-screen p { font-size: 18px; margin-bottom: 24px; }
+  .done-screen .restart-btn {
+    background: #2a5298;
+    color: #fff;
+    border: none;
+    padding: 14px 28px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  @media (max-width: 480px) {
+    .question-text { font-size: 20px; }
+    .card-front .question-text { font-size: 22px; }
+    .answer { font-size: 15px; }
+    h1 { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>ТМФКиС — Блиц</h1>
+    <div class="stats">
+      <span id="current">1</span>/<span id="total">33</span> ·
+      ✅ <span id="known">0</span> ·
+      🔁 <span id="unknown">0</span>
+    </div>
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="mode-select">
+    <button class="mode-btn active" data-mode="all">Все по порядку</button>
+    <button class="mode-btn" data-mode="shuffle">Перемешать</button>
+    <button class="mode-btn" data-mode="hard">Только неизвестные</button>
+  </div>
+
+  <div class="card-wrapper">
+    <div class="card" id="card" onclick="flipCard()">
+      <div class="card-face card-front">
+        <div class="question-num" id="qNum">Вопрос 2</div>
+        <div class="question-text" id="qText">Загрузка...</div>
+        <div class="hint">Тапни, чтобы увидеть ответ</div>
+      </div>
+      <div class="card-face card-back">
+        <div class="question-num" id="qNumBack">Вопрос 2</div>
+        <div class="answer" id="answerText"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-bad" onclick="markCard(false)">❌ Не знаю</button>
+    <button class="btn btn-good" onclick="markCard(true)">✅ Знаю</button>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn" onclick="prevCard()">← Назад</button>
+    <button class="nav-btn" onclick="flipCard()">🔄 Перевернуть</button>
+    <button class="nav-btn" onclick="nextCard()">Вперёд →</button>
+  </div>
+
+<script>
+const cards = [
+  { num: 2, q: "Общие задачи ФВ школьников (4 группы)",
+    a: `Общие задачи решаются на протяжении всего обучения в школе. <strong>4 группы:</strong>
+      <ul>
+        <li><strong>Образовательные</strong> — получение новых знаний, умений и навыков.</li>
+        <li><strong>Воспитательные</strong> — воспитание моральных, волевых и нравственных качеств.</li>
+        <li><strong>Оздоровительные</strong> — укрепление здоровья, гармоничное физ. развитие, повышение функциональных возможностей организма.</li>
+        <li><strong>Развивающие</strong> — развитие физических качеств человека.</li>
+      </ul>` },
+  { num: 5, q: "Цель ФВ школьников",
+    a: `Содействие <strong>всестороннему гармоничному развитию личности</strong> школьника, подготовка к выбору профессии, общественной работе и службе в армии.` },
+  { num: 6, q: "Узловые задачи (характеристика + пример)",
+    a: `Решаются на <strong>цикле занятий (3–4 урока)</strong>. Это ключевая, наиболее сложная в координационном отношении <strong>образовательная</strong> задача. Определяет выбор средств, методов и логику построения основной части урока.
+      <div class="section">Пример:</div>
+      Обучение технике прыжка в длину с разбега способом «согнув ноги». Узловая задача на конкретный урок — освоение сочетания последнего шага разбега с быстрым и мощным отталкиванием вверх-вперёд.` },
+  { num: 7, q: "Частные задачи (характеристика + пример)",
+    a: `Задачи, которые решаются <strong>в небольшой промежуток времени урока</strong>. Их может быть несколько.
+      <div class="section">Пример:</div>
+      В подготовительной части урока — организовать и эмоционально настроить учащихся на урок.` },
+  { num: 9, q: "Формы ФВ школьников (4)",
+    a: `<ul>
+        <li><strong>Урок ФК</strong> — основная форма: обязателен для всех, ФГОС, оценивание, спец. учитель, в расписании.</li>
+        <li><strong>ФУ в режиме учебного дня</strong> — гимнастика до уроков (зарядка), физкультминутки, подвижные перемены, ГПД.</li>
+        <li><strong>Внеклассная работа</strong> — секции и кружки на базе школы, группы ОФП, школьные соревнования, физкультурно-массовые праздники.</li>
+        <li><strong>Внешкольная работа</strong> — спорт. школы, секции в учр. доп. образования, клубы по месту жительства, ДОЛ, городские/всероссийские соревнования.</li>
+      </ul>` },
+  { num: 10, q: "Почему урок — основная форма ФВ в школе",
+    a: `Урок обладает <strong>уникальным комплексом признаков</strong>, обеспечивающим <strong>100%-ный охват учащихся и системность государственного стандарта образования</strong>.` },
+  { num: 12, q: "Средства ФВ школьников",
+    a: `<ul>
+        <li><strong>ФУ</strong> — основное средство.</li>
+        <li><strong>Факторы внешней среды</strong> (оздоровительные).</li>
+        <li><strong>Гигиенические факторы</strong>.</li>
+      </ul>` },
+  { num: 13, q: "Разделы школьной программы по ФВ",
+    a: `<div class="section">1. По компонентам двигательной деятельности:</div>
+      <ul>
+        <li>знания о ФК (теория),</li>
+        <li>способы самостоятельной деятельности (практико-организационный),</li>
+        <li>физическое совершенствование (практика).</li>
+      </ul>
+      <div class="section">2. Модули практического раздела:</div>
+      <ul>
+        <li><strong>Обязательные (инвариантные):</strong> гимнастика, л/а, л/п, спорт. игры, плавание.</li>
+        <li><strong>Вариативные:</strong> базовая ФП, доп. виды спорта.</li>
+      </ul>` },
+  { num: 14, q: "Федеральный и региональный компоненты школьной программы",
+    a: `<div class="section">Федеральный:</div>
+      спорт. игры, л/а, л/п, гимнастика с элементами акробатики.
+      <div class="section">Региональный:</div>
+      климат, МТО (мат.-техн. обеспечение), специалисты, традиции.` },
+  { num: 15, q: "Компоненты урока ФК (4)",
+    a: `<ol style="margin-left:20px">
+        <li>Задачи и состав ФУ (учебный материал).</li>
+        <li>Деятельность педагога.</li>
+        <li>Деятельность учеников.</li>
+        <li>Физиологические и психические процессы в организме занимающегося при повышенной физ. нагрузке.</li>
+      </ol>` },
+  { num: 16, q: "Компоненты содержания обучения ФУ (6)",
+    a: `<ol style="margin-left:20px">
+        <li>Создание педагогом предпосылок и стимулов учебной деятельности (мотивация).</li>
+        <li>Восприятие занимающимся нового учебного материала.</li>
+        <li>Овладение на основе приобретённых знаний полноценной техникой ФУ.</li>
+        <li>Овладение опытом применения специальных знаний и умений в более сложных условиях.</li>
+        <li>Специальное развитие физических качеств для более качественного выполнения упражнений.</li>
+        <li>Самоконтроль, анализ, самооценка, отчёт педагогу, разбор ошибок и достижений.</li>
+      </ol>` },
+  { num: 17, q: "Структура процесса обучения (3 этапа)",
+    a: `<ol style="margin-left:20px">
+        <li>Этап <strong>начального</strong> разучивания.</li>
+        <li>Этап <strong>углублённого</strong> разучивания.</li>
+        <li>Этап <strong>закрепления и совершенствования</strong>.</li>
+      </ol>` },
+  { num: 18, q: "Схема процесса обучения",
+    a: `<strong>Цель → задачи → средства → методы → действия учителя → действия учащихся → контроль → результат.</strong>
+      <div class="section">Реализуется через 3 стадии:</div>
+      ознакомление → разучивание/закрепление → совершенствование.` },
+  { num: 19, q: "Методические направления в обучении школьников ФУ",
+    a: `<ul>
+        <li><strong>Целостное</strong> — упражнение целиком.</li>
+        <li><strong>Расчленённое</strong> — на части, последовательно.</li>
+        <li><strong>Сопряжённое</strong> — техника + развитие физ. качеств одновременно.</li>
+        <li><strong>Круговой тренировки</strong> — упражнения на «станциях».</li>
+        <li><strong>Игровое</strong> — подвижные и спортивные игры.</li>
+        <li><strong>Соревновательное</strong> — в условиях соревнований.</li>
+      </ul>` },
+  { num: 20, q: "Методика — что это?",
+    a: `<strong>Совокупность методов, приёмов и средств</strong>, направленных на решение конкретных педагогических задач. Включает целевые установки, содержание, последовательность, способы работы учителя.` },
+  { num: 21, q: "Метод — что это? Классификация",
+    a: `<strong>Способ достижения цели</strong>, система действий учителя и учащихся в процессе обучения.
+      <div class="section">Классификация:</div>
+      <ul>
+        <li>Метод строго регламентированного упражнения.</li>
+        <li>Игровой / соревновательный.</li>
+        <li>Словесный.</li>
+        <li>Наглядный.</li>
+        <li>Практический.</li>
+      </ul>` },
+  { num: 22, q: "Методический приём",
+    a: `<strong>Деталь, частный способ реализации метода.</strong>
+      <div class="section">Примеры:</div>
+      <ul>
+        <li><strong>При методе показа:</strong> «показ сбоку», «показ в замедленном темпе», «показ с комментариями».</li>
+        <li><strong>При словесном:</strong> «подсказка», «подсчёт», «команда», «образное сравнение».</li>
+      </ul>` },
+  { num: 23, q: "Пути развития физ. качеств на уроке ФК",
+    a: `<ul>
+        <li><strong>Повторный</strong> — многократное выполнение с интервалами отдыха.</li>
+        <li><strong>Интервальный</strong> — строго регламентированные интервалы отдыха.</li>
+        <li><strong>Равномерный</strong> — непрерывная работа постоянной интенсивности.</li>
+        <li><strong>Переменный</strong> — изменение интенсивности на дистанции.</li>
+        <li><strong>Круговой</strong> — серийное выполнение разных упражнений.</li>
+        <li><strong>Игровой / соревновательный</strong>.</li>
+        <li><strong>Сопряжённого воздействия</strong> — физ. качества + техника одновременно.</li>
+      </ul>` },
+  { num: 24, q: "Структура урока ФК (определение)",
+    a: `<strong>Упорядоченность всех сторон и компонентов содержания урока</strong> с учётом закономерностей ФВ, имеющихся ресурсов времени и условий работы. То, из чего состоит урок.` },
+  { num: 25, q: "Макроструктура урока",
+    a: `Структура урока как <strong>целостной единицы</strong>: подготовительная, основная, заключительная части урока.` },
+  { num: 26, q: "Задачи подготовительной части урока (8–12 мин)",
+    a: `<ul>
+        <li>Организовать учащихся (построение, рапорт, приветствие).</li>
+        <li>Эмоционально настроить на урок.</li>
+        <li>Подготовить организм к предстоящей нагрузке.</li>
+        <li>Создать соответствующую психологическую обстановку.</li>
+      </ul>` },
+  { num: 27, q: "Содержание подготовительной части урока (8–12 мин)",
+    a: `<ul>
+        <li>Построение, приветствие, сдача рапорта, объявление задач.</li>
+        <li>Строевые упражнения.</li>
+        <li>Ходьба, бег, прыжки.</li>
+        <li>ОРУ, СПУ, СБУ.</li>
+      </ul>` },
+  { num: 28, q: "Задачи основной части урока",
+    a: `<ul>
+        <li>Обучение новым двигательным действиям.</li>
+        <li>Закрепление и совершенствование ранее изученных.</li>
+        <li>Развитие физических качеств.</li>
+        <li>Воспитание волевых и нравственных качеств.</li>
+        <li>Обеспечение оптимального уровня физической нагрузки.</li>
+      </ul>` },
+  { num: 29, q: "Содержание основной части урока",
+    a: `Зависит от типа урока и программы. Включает:
+      <ul>
+        <li>объяснение и показ упражнений,</li>
+        <li>выполнение упражнений,</li>
+        <li>подвижные / спортивные игры,</li>
+        <li>упражнения для развития физ. качеств,</li>
+        <li>сдача нормативов и т. д.</li>
+      </ul>` },
+  { num: 30, q: "Задачи заключительной части урока (4–5 мин)",
+    a: `<strong>Главная задача:</strong> привести организм занимающихся в оптимальное состояние для последующей работы.
+      <ul>
+        <li>Рефлексия.</li>
+        <li>Подведение итогов урока.</li>
+      </ul>` },
+  { num: 31, q: "Содержание заключительной части урока (4–5 мин)",
+    a: `<ul>
+        <li>Снижение нагрузки.</li>
+        <li>Подведение итогов урока.</li>
+        <li>Рефлексия.</li>
+        <li>Домашнее задание.</li>
+      </ul>` },
+  { num: 34, q: "Мезоструктура урока",
+    a: `Деятельность педагога и занимающихся <strong>в одной из частей урока</strong>.` },
+  { num: 35, q: "Микроструктура урока",
+    a: `Деятельность педагога и занимающихся <strong>при конкретной частной задаче</strong>.` },
+  { num: 36, q: "Классификация уроков ФК",
+    a: `<ul>
+        <li>Уроки освоения нового материала (обучения).</li>
+        <li>Уроки закрепления и совершенствования.</li>
+        <li>Комбинированные уроки.</li>
+        <li>Уроки контроля и проверки (контрольные).</li>
+        <li>Комплексные уроки.</li>
+        <li>Уроки, направленные на развитие физических качеств.</li>
+      </ul>` },
+  { num: 37, q: "Методы организации занимающихся на уроке (9)",
+    a: `<ol style="margin-left:20px">
+        <li><strong>Фронтальный</strong> — все одно упражнение одновременно.</li>
+        <li><strong>Поточный</strong> — друг за другом.</li>
+        <li><strong>Посменный</strong> — делятся на смены, по очереди.</li>
+        <li><strong>Групповой</strong> — деление на группы.</li>
+        <li><strong>Индивидуальный</strong>.</li>
+        <li><strong>Круговой</strong>.</li>
+        <li><strong>Соревновательный</strong>.</li>
+        <li><strong>Игровой</strong>.</li>
+        <li><strong>Самостоятельной работы</strong>.</li>
+      </ol>` },
+  { num: 39, q: "Проверка и оценивание успеваемости по ФК",
+    a: `<strong>Оценку ставят за:</strong>
+      <ul>
+        <li>знания,</li>
+        <li>сдачу нормативов,</li>
+        <li>технику выполнения,</li>
+        <li>домашнее задание,</li>
+        <li>методическую работу (ОРУ, игры, судейство),</li>
+        <li>старание на уроке.</li>
+      </ul>` },
+  { num: 44, q: "Оценивание поведения учащихся на уроке",
+    a: `<ul>
+        <li>Дисциплина.</li>
+        <li>Отношение к товарищам.</li>
+        <li>Активность и старание.</li>
+        <li>Соблюдение спортивной формы.</li>
+        <li>Бережное отношение к инвентарю и оборудованию.</li>
+        <li>Соблюдение ТБ.</li>
+      </ul>` },
+  { num: 45, q: "Дозирование физ. нагрузок на уроке",
+    a: `<strong>Физическая нагрузка</strong> — мера влияния ФУ на организм.
+      <div class="section">Доза нагрузки:</div>
+      её величина по параметрам <strong>объёма, интенсивности и времени отдыха</strong>.
+      <div class="section">Объём:</div>
+      кол-во упражнений (время, км, тонны/вес).
+      <div class="section">Интенсивность:</div>
+      темп, скорость, ускорение, <strong>ЧСС</strong>.
+      <div class="section">Регулируется по:</div>
+      ЧСС + внешним признакам утомления (цвет кожи, потливость, дыхание, движения, внимание, самочувствие).
+      <div class="section">Методические основы:</div>
+      адекватность, постепенность, систематичность.
+      <div class="section">Приёмы дозирования:</div>
+      изменение кол-ва повторений, общего объёма, скорости, амплитуды, отягощений; усложнение/облегчение условий; смена ИП, длины дистанции, площадки, методов, времени отдыха.
+      <div class="section">Формулы:</div>
+      <ul>
+        <li><strong>Общая плотность</strong> = (t рационального / t урока) × 100%</li>
+        <li><strong>Моторная плотность</strong> = (t движений / t урока) × 100%</li>
+      </ul>` }
+];
+
+let currentMode = 'all';
+let queue = [];
+let currentIdx = 0;
+let knownCount = 0;
+let unknownCount = 0;
+let knownSet = new Set();
+let unknownSet = new Set();
+
+function init() {
+  buildQueue();
+  document.getElementById('total').textContent = cards.length;
+  renderCard();
+}
+
+function buildQueue() {
+  if (currentMode === 'all') {
+    queue = cards.map((_, i) => i);
+  } else if (currentMode === 'shuffle') {
+    queue = cards.map((_, i) => i);
+    for (let i = queue.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [queue[i], queue[j]] = [queue[j], queue[i]];
+    }
+  } else if (currentMode === 'hard') {
+    if (unknownSet.size === 0) {
+      queue = cards.map((_, i) => i);
+    } else {
+      queue = Array.from(unknownSet);
+    }
+  }
+  currentIdx = 0;
+}
+
+function renderCard() {
+  if (queue.length === 0) { showDone(); return; }
+  const cardIdx = queue[currentIdx];
+  const card = cards[cardIdx];
+  document.getElementById('qNum').textContent = `Вопрос ${card.num}`;
+  document.getElementById('qNumBack').textContent = `Вопрос ${card.num}`;
+  document.getElementById('qText').textContent = card.q;
+  document.getElementById('answerText').innerHTML = card.a;
+  document.getElementById('current').textContent = currentIdx + 1;
+  document.getElementById('total').textContent = queue.length;
+  document.getElementById('known').textContent = knownCount;
+  document.getElementById('unknown').textContent = unknownCount;
+  document.getElementById('progressFill').style.width = ((currentIdx + 1) / queue.length * 100) + '%';
+  document.getElementById('card').classList.remove('flipped');
+}
+
+function flipCard() {
+  document.getElementById('card').classList.toggle('flipped');
+}
+
+function nextCard() {
+  if (currentIdx < queue.length - 1) {
+    currentIdx++;
+    renderCard();
+  } else {
+    showDone();
+  }
+}
+
+function prevCard() {
+  if (currentIdx > 0) {
+    currentIdx--;
+    renderCard();
+  }
+}
+
+function markCard(known) {
+  const cardIdx = queue[currentIdx];
+  if (known) {
+    knownCount++;
+    knownSet.add(cardIdx);
+    unknownSet.delete(cardIdx);
+  } else {
+    unknownCount++;
+    unknownSet.add(cardIdx);
+    knownSet.delete(cardIdx);
+  }
+  nextCard();
+}
+
+function showDone() {
+  const wrapper = document.querySelector('.card-wrapper');
+  wrapper.innerHTML = `
+    <div class="card-face" style="position:relative;height:100%;background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center;">
+      <div class="done-screen">
+        <h2>🎉 Готово!</h2>
+        <p>Знаешь: <strong>${knownSet.size}</strong> из ${cards.length}<br>
+        Повторить: <strong>${unknownSet.size}</strong></p>
+        ${unknownSet.size > 0 ? '<button class="restart-btn" onclick="restartHard()">🔁 Прогнать неизвестные</button>' : ''}
+        <br><br>
+        <button class="restart-btn" onclick="restartAll()" style="background:#22c55e;">🚀 Начать заново</button>
+      </div>
+    </div>`;
+}
+
+function restartHard() {
+  location.reload();
+  setTimeout(() => {
+    document.querySelector('[data-mode="hard"]').click();
+  }, 100);
+}
+
+function restartAll() {
+  knownCount = 0; unknownCount = 0;
+  knownSet.clear(); unknownSet.clear();
+  location.reload();
+}
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMode = btn.dataset.mode;
+    const wrapper = document.querySelector('.card-wrapper');
+    wrapper.innerHTML = `
+      <div class="card" id="card" onclick="flipCard()">
+        <div class="card-face card-front">
+          <div class="question-num" id="qNum"></div>
+          <div class="question-text" id="qText"></div>
+          <div class="hint">Тапни, чтобы увидеть ответ</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="question-num" id="qNumBack"></div>
+          <div class="answer" id="answerText"></div>
+        </div>
+      </div>`;
+    buildQueue();
+    renderCard();
+  });
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') nextCard();
+  if (e.key === 'ArrowLeft') prevCard();
+  if (e.key === ' ') { e.preventDefault(); flipCard(); }
+  if (e.key === '1') markCard(false);
+  if (e.key === '2') markCard(true);
+});
+
+init();
+</script>
+</body>
+</html>
